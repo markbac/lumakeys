@@ -1,0 +1,63 @@
+site_name: LumaKeys
+site_description: Three buttons on an ESP32-S3 Reverse TFT Feather that switch lights through LumaBoard, with a screen showing their state.
+repo_url: https://github.com/markbac/lumakeys
+repo_name: markbac/lumakeys
+edit_uri: edit/main/docs/
+
+nav:
+  - Home: index.md
+  - Using it:
+      - Hardware: hardware.md
+      - Build, flash and Wi-Fi: setup.md
+  - How it works:
+      - Architecture (C4): architecture.md
+      - Sequences: sequences.md
+      - Firmware: firmware.md
+  - Reference:
+      - API LumaKeys uses: api.md
+      - Code reference (Doxygen): https://markbac.github.io/lumakeys/reference/
+
+theme:
+  name: material
+  language: en
+  icon:
+    logo: material/lightbulb-group
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      accent: amber
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      accent: amber
+      toggle: { icon: material/weather-sunny, name: Light mode }
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg

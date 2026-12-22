@@ -1,0 +1,5 @@
+.pio/
+.vscode/
+site/
+build/
+include/local_config.h
