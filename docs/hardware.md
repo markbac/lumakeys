@@ -9,8 +9,8 @@ the battery socket).
 
 ```mermaid
 flowchart LR
-    USB["USB-C<br/>power + serial"] --> S3
     subgraph F["ESP32-S3 Reverse TFT Feather"]
+        USB["USB-C<br/>power + serial"]
         S3["ESP32-S3<br/>Wi-Fi 2.4 GHz"]
         TFT["ST7789 TFT<br/>240 x 135"]
         D0["D0 button<br/>(also BOOT)"]
@@ -18,6 +18,7 @@ flowchart LR
         D2["D2 button"]
         PWR["TFT power switch"]
     end
+    USB --> S3
     S3 -- "SPI: CS 42, DC 40, RST 41" --> TFT
     S3 -- "GPIO45 PWM backlight" --> TFT
     S3 -- "GPIO7 high" --> PWR --> TFT

@@ -1,22 +1,27 @@
 # Architecture
 
-The [C4 model](https://c4model.com/) from the outside in.
+The [C4 model](https://c4model.com/) from the outside in. Boxes use the usual C4 colours: dark blue for
+people, blue for this system and its parts, grey for things outside it.
 
 ## Level 1: system context
 
 ```mermaid
-C4Context
-    title LumaKeys: system context
-    Person(you, "You", "Press a button, glance at the screen")
-    System(keys, "LumaKeys", "ESP32-S3 Reverse TFT Feather with three buttons")
-    System(board, "LumaBoard", "Home server: which lights may be switched, night schedule")
-    System_Ext(ha, "Home Assistant", "Light and switch entities")
-    System_Ext(lamps, "Lights", "Smart bulbs, dimmers, lamps")
-    Rel(you, keys, "Presses")
-    Rel(keys, board, "JSON over HTTP", "LAN")
-    Rel(board, ha, "States, light.turn_on/off", "REST + token")
-    Rel(ha, lamps, "Cloud or local integration")
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+flowchart TB
+    you(["<span style='color:#fff'><b>You</b><br/><i>[Person]</i><br/>Press a button,<br/>glance at the screen</span>"]):::person
+    keys["<span style='color:#fff'><b>LumaKeys</b><br/><i>[Software system]</i><br/>ESP32-S3 Reverse TFT Feather<br/>with three buttons</span>"]:::system
+    board["<span style='color:#fff'><b>LumaBoard</b><br/><i>[Software system]</i><br/>Home server: which lights may<br/>be switched, night schedule</span>"]:::system
+    ha["<span style='color:#fff'><b>Home Assistant</b><br/><i>[External]</i><br/>Light and switch entities</span>"]:::ext
+    lamps["<span style='color:#fff'><b>Lights</b><br/><i>[External]</i><br/>Smart bulbs, dimmers, lamps</span>"]:::ext
+    you -- "Presses" --> keys
+    keys -- "JSON over HTTP<br/>(LAN)" --> board
+    board -- "States, light.turn_on/off<br/>(REST + token)" --> ha
+    ha -- "Cloud or local<br/>integration" --> lamps
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+    classDef cont fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef comp fill:#85bbf0,stroke:#5d82a8,color:#000
+    classDef boundary fill:none,stroke:#888,stroke-dasharray:6 4
 ```
 
 The Feather only talks to LumaBoard. Home Assistant's token stays on the
@@ -25,40 +30,50 @@ server, and LumaBoard switches only the lights in its own list.
 ## Level 2: containers
 
 ```mermaid
-C4Container
-    title LumaKeys: containers
-    Person(you, "You")
-    System_Boundary(home, "Home network") {
-        Container(fw, "LumaKeys firmware", "C++, Arduino ESP32 3.3, Adafruit GFX", "Reads buttons, draws the rows, polls the lights")
-        Container(api, "LumaBoard server", "Python, Docker", "/api/lights, /api/lights/set, /api/strip")
-        ContainerDb(cfg, "LumaBoard config", "JSON file", "lights.entities (order = buttons), night schedule, HA token")
-    }
-    System_Ext(ha, "Home Assistant")
-    Rel(you, fw, "Presses D0/D1/D2")
-    Rel(fw, api, "GET lights every 4 s, POST on a press, GET schedule every 60 s", "HTTP JSON")
-    Rel(api, cfg, "Reads")
-    Rel(api, ha, "GET states, POST services")
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+flowchart LR
+    you(["<span style='color:#fff'><b>You</b><br/><i>[Person]</i></span>"]):::person
+    subgraph home["Home network"]
+        fw["<span style='color:#fff'><b>LumaKeys firmware</b><br/><i>[Container: C++, Arduino ESP32 3.3,<br/>Adafruit GFX]</i><br/>Reads buttons, draws the rows,<br/>polls the lights</span>"]:::cont
+        api["<span style='color:#fff'><b>LumaBoard server</b><br/><i>[Container: Python, Docker]</i><br/>/api/lights, /api/lights/set,<br/>/api/strip</span>"]:::cont
+        cfg[("<span style='color:#fff'><b>LumaBoard config</b><br/><i>[JSON file]</i><br/>lights.entities (order = buttons),<br/>night schedule, HA token</span>")]:::cont
+    end
+    ha["<span style='color:#fff'><b>Home Assistant</b><br/><i>[External]</i></span>"]:::ext
+    you -- "Presses<br/>D0/D1/D2" --> fw
+    fw -- "GET lights every 4 s,<br/>POST on a press,<br/>GET schedule every 60 s" --> api
+    api -- "Reads" --> cfg
+    api -- "GET states,<br/>POST services" --> ha
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+    classDef cont fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef comp fill:#85bbf0,stroke:#5d82a8,color:#000
+    classDef boundary fill:none,stroke:#888,stroke-dasharray:6 4
+    class home boundary
 ```
 
 ## Level 3: firmware components
 
 ```mermaid
-C4Component
-    title LumaKeys firmware: components
-    Container_Boundary(fw, "Firmware") {
-        Component(main, "main.cpp", "Arduino loop", "Buttons and debounce, press handling, polling, backlight, Wi-Fi setup")
-        Component(lb, "lumaboard.cpp", "HTTPClient + ArduinoJson", "GET /api/lights, POST /api/lights/set, GET /api/strip screen.on")
-        Component(scr, "screen.cpp", "Adafruit ST7789 + GFX canvas", "Rows, pills, full-screen messages")
-        Component(cfg, "config.h", "Header", "Pins, layout, timings")
-    }
-    Container_Ext(api, "LumaBoard server")
-    Rel(main, lb, "lb_lights, lb_set, lb_screen_on")
-    Rel(main, scr, "screen_rows, screen_message, screen_backlight")
-    Rel(lb, api, "HTTP JSON")
-    Rel(main, cfg, "uses")
-    Rel(scr, cfg, "uses")
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+flowchart TB
+    subgraph fwb["Firmware"]
+        main["<b>main.cpp</b><br/><i>[Arduino loop]</i><br/>Buttons and debounce, press handling,<br/>polling, backlight, Wi-Fi setup"]:::comp
+        lb["<b>lumaboard.cpp</b><br/><i>[HTTPClient + ArduinoJson]</i><br/>GET /api/lights, POST /api/lights/set,<br/>GET /api/strip screen.on"]:::comp
+        scr["<b>screen.cpp</b><br/><i>[Adafruit ST7789 + GFX canvas]</i><br/>Rows, pills, full-screen messages"]:::comp
+        cfg["<b>config.h</b><br/><i>[Header]</i><br/>Pins, layout, timings"]:::comp
+    end
+    api["<span style='color:#fff'><b>LumaBoard server</b><br/><i>[Container]</i></span>"]:::ext
+    main -- "lb_lights, lb_set,<br/>lb_screen_on" --> lb
+    main -- "screen_rows, screen_message,<br/>screen_backlight" --> scr
+    lb -- "HTTP JSON" --> api
+    main -. "uses" .-> cfg
+    scr -. "uses" .-> cfg
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+    classDef cont fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef comp fill:#85bbf0,stroke:#5d82a8,color:#000
+    classDef boundary fill:none,stroke:#888,stroke-dasharray:6 4
+    class fwb boundary
 ```
 
 ## Choices
